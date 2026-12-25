@@ -8,6 +8,7 @@ import "dotenv/config";
 import { createClient } from "@supabase/supabase-js";
 import { platform } from "os";
 import { AI_MODELS, TEXT_CHUNK_CONFIG } from "@/lib/constants";
+import { KNOWLEDGE_CATALOG } from "@/lib/knowledge";
 
 const supabase = createClient(
   process.env.SUPABASE_URL ?? "",
@@ -83,13 +84,4 @@ const loadData = async (webpages: string[]) => {
   }
 };
 
-// 知识库的来源，可配置 - 羽毛球相关 Wikipedia 页面
-loadData([
-  "https://en.wikipedia.org/wiki/Badminton",
-  "https://en.wikipedia.org/wiki/Badminton_rules",
-  "https://en.wikipedia.org/wiki/Badminton_techniques",
-  // 可以添加更多羽毛球相关页面，如：
-  "https://en.wikipedia.org/wiki/Shuttlecock",
-  "https://en.wikipedia.org/wiki/Badminton_at_the_Summer_Olympics",
-  "https://en.wikipedia.org/wiki/List_of_badminton_players",
-]);
+loadData(KNOWLEDGE_CATALOG.map((entry) => entry.url));
