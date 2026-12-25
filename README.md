@@ -1,369 +1,211 @@
-# RAGShuttle (羽智RAG) - 羽毛球专业领域 AI 聊天机器人
-
 <div align="center">
-
-![RAGShuttle](https://img.shields.io/badge/RAGShuttle-羽智RAG-blue?style=for-the-badge&logo=badminton)
-![Next.js](https://img.shields.io/badge/Next.js-15-black?style=for-the-badge&logo=next.js)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?style=for-the-badge&logo=typescript)
-![RAG](https://img.shields.io/badge/RAG-Enabled-green?style=for-the-badge)
-
-一个基于 RAG（检索增强生成）技术的专业领域 AI 聊天机器人，专注于提供准确的羽毛球相关信息问答服务。
-
-**🌐 [在线演示](https://rag-shuttle.vercel.app/)** • [功能特性](#-功能特性) • [技术栈](#-技术栈) • [快速开始](#-快速开始) • [项目结构](#-项目结构) • [部署](#-部署)
-
+  <img src="./public/favicon.svg" width="76" height="76" alt="RAGShuttle 羽智 RAG" />
+  <h1>RAGShuttle · 羽智 RAG</h1>
+  <p><strong>把每个球路，问到出处。</strong></p>
+  <p>面向羽毛球专业领域的 RAG 知识台。先检索知识库，再组织回答，并把依据与边界一并摆在你面前。</p>
+  <p>
+    <code>Next.js 15</code>
+    <code>React 19</code>
+    <code>TypeScript</code>
+    <code>AI SDK</code>
+    <code>Supabase pgvector</code>
+  </p>
 </div>
 
 ---
 
-## 📋 项目简介
+## 项目定位
 
-**RAGShuttle (羽智RAG)** 是一个智能聊天机器人应用，结合了 **RAG（检索增强生成）**技术、**向量数据库**和 **大语言模型**，为用户提供专业的羽毛球领域知识问答服务。项目展示了现代全栈开发、AI 应用开发和系统架构设计的最佳实践。
+RAGShuttle 把羽毛球规则、技术、装备与赛事知识放进一条可解释的检索链路。它希望解决专业问答里两个同样重要的问题：
 
-🌐 **[在线体验](https://rag-shuttle.vercel.app/)**
+- **答案从哪里来**：检索成功时，页面展示本次实际命中的片段元数据，包括条目标题、域名、相似度、更新时间与原文链接。
+- **答案到哪里为止**：检索不足时会明确标注“可能不完整或不准确”，未命中知识库时提示回答缺少可追溯来源。
 
-**项目名称含义：**
+界面采用“场边知识台”的视觉方向。深绿球场、暖纸阅读区与羽毛球黄构成主色，首屏同时交代知识范围、示例问题、来源层级与真实检索参数。完整规范见 [`DESIGN.md`](./DESIGN.md)。
 
-- **RAG** - Retrieval-Augmented Generation（检索增强生成），核心技术
-- **Shuttle** - 羽毛球英文术语，代表专业领域
-- **羽智** - 羽毛球智慧，中文名称，简洁易记
+## 核心能力
 
-### 核心特性
+| 能力 | 实现方式 |
+| --- | --- |
+| 专业领域 RAG | 问题生成 Embedding，通过 Supabase RPC 在 `chunks` 表做向量检索，再交由 `gpt-4o-mini` 流式作答 |
+| 编号引用与来源面板 | 服务端把真实检索来源写入 AI SDK message annotation，回答支持 `[1]` 编号引用并定位到对应来源 |
+| 回答边界 | 系统提示要求优先依据检索上下文，补充自身知识时必须说明可能不完整；界面在无命中时展示醒目标注 |
+| 对话控制 | 示例问题直接提交，Enter 发送、Shift+Enter 换行，输入法组合期间不误发，支持停止生成、重试、复制回答与新对话 |
+| 可恢复状态 | 未配置服务、网络失败和普通服务错误分别给出说明，用户问题在失败后保留 |
+| 响应式与无障碍 | 桌面采用编辑式双栏，移动端重排为单列；语义标签、可见焦点、动态状态公告与 `prefers-reduced-motion` 均已覆盖 |
 
-- ✅ **RAG 架构**：结合向量检索和 LLM 生成，确保回答准确性和相关性
-- ✅ **流式输出**：实时显示 AI 回答，提升用户体验
-- ✅ **类型安全**：完整的 TypeScript 类型定义，确保代码质量
-- ✅ **响应式设计**：移动端优先，完美适配各种设备
-- ✅ **错误处理**：完善的错误处理和用户反馈机制
-- ✅ **规范驱动开发**：使用 OpenSpec 进行需求管理和开发流程规范
+## 数据流
 
----
+```mermaid
+flowchart LR
+    Q["用户问题"] --> E["text-embedding-3-small"]
+    E --> V["Supabase pgvector<br/>get_relevant_chunks"]
+    V -->|"最多 3 段，相似度高于 0.7"| C["检索片段与元数据"]
+    C --> P["系统提示词 + 对话历史"]
+    P --> L["gpt-4o-mini<br/>streamText"]
+    L --> S["AI SDK Data Stream"]
+    C -.->|"rag-sources 注解"| S
+    S --> UI["知识台<br/>流式回答 · 编号引用 · 来源面板"]
+```
 
-## 🚀 功能特性
+接口入口位于 [`app/api/chat/route.ts`](./app/api/chat/route.ts)。检索配置集中在 [`lib/constants/index.ts`](./lib/constants/index.ts)，知识目录、示例问题与来源整理集中在 [`lib/knowledge.ts`](./lib/knowledge.ts)，种子脚本复用同一份目录。
 
-### 核心功能
+## 界面说明
 
-1. **智能问答**
-   - 基于向量相似度检索相关上下文
-   - 结合 LLM 生成准确、专业的回答
-   - 支持 Markdown 格式输出，包含链接和引用来源
+- **首屏主操作**：暖纸对话区是唯一主操作面。空状态直接提供三条可点击问题，分别覆盖规则、技术与装备。
+- **来源层级**：检索片段进入回答后，正文中的编号引用与底部来源索引互相定位。来源可展开、可收起，外链在新窗口打开。
+- **视觉语言**：标题使用自托管 Noto Serif SC，界面与正文使用 Noto Sans SC，品牌与规格数字使用 Barlow Condensed。球场与羽毛球主视觉为原创 SVG，无外链图片依赖。
+- **状态设计**：页面区分默认、悬停、键盘焦点、提交中、生成中、错误、重试成功前状态、已复制与来源定位高亮。减弱动效模式下保留全部内容与焦点反馈。
 
-2. **流式响应**
-   - 实时流式输出，逐字显示 AI 回答
-   - 优化的加载状态和错误提示
-
-3. **知识库管理**
-   - 支持从 Wikipedia 等网页爬取内容
-   - 自动文本分块和向量化
-   - 高效的向量相似度搜索
-
-### 技术亮点
-
-- **RAG 实现**：完整的检索增强生成流程
-- **向量数据库**：使用 Supabase + pgvector 进行高效的语义搜索
-- **AI SDK 集成**：使用 Vercel AI SDK 实现流式输出
-- **现代化 UI**：shadcn/ui + Tailwind CSS，美观且可定制
-- **类型安全**：严格的 TypeScript 类型检查
-
----
-
-## 🛠 技术栈
-
-### 前端
-
-- **Next.js 15** - React 框架，App Router
-- **React 19** - UI 框架
-- **TypeScript 5** - 类型安全
-- **Tailwind CSS 4** - 样式框架
-- **shadcn/ui** - 组件库
-- **lucide-react** - 图标库
-- **react-markdown** - Markdown 渲染
-
-### 后端与 AI
-
-- **Vercel AI SDK** - AI 应用开发框架
-  - `@ai-sdk/openai` - OpenAI LLM 调用
-  - `@ai-sdk/react` - React Hooks，流式输出
-- **Supabase** - Backend as a Service
-  - PostgreSQL + pgvector 向量扩展
-  - 向量相似度搜索
-- **LangChain** - AI 应用框架
-  - `@langchain/community` - 网页爬虫工具
-  - `@langchain/core` - 核心模块
-
-### 工具与依赖
-
-- **Puppeteer** - 无头浏览器，网页爬取
-- **dotenv** - 环境变量管理
-- **ts-node** - TypeScript 执行环境
-
----
-
-## 🚀 快速开始
+## 快速开始
 
 ### 环境要求
 
-- Node.js 18+
-- npm / pnpm / yarn
-- Chrome 浏览器（用于 Puppeteer）
+- Node.js 20 或更新版本
+- npm
+- 可用的 OpenAI 兼容接口与 API Key
+- 已启用 `pgvector` 的 Supabase 项目
+- 运行种子脚本时需要本机 Chrome，供 Puppeteer 抓取公开网页
 
-### 安装步骤
-
-1. **克隆项目**
-
-```bash
-git clone <repository-url>
-cd ragshuttle
-```
-
-2. **安装依赖**
+### 1. 安装依赖
 
 ```bash
+git clone https://github.com/WildBlue58/RAGShuttle.git
+cd RAGShuttle
 npm install
-# 或
-pnpm install
 ```
 
-3. **配置环境变量**
+### 2. 配置环境变量
 
-创建 `.env.local` 文件：
+在项目根目录创建 `.env.local`。该文件已被忽略，请勿提交真实密钥。
 
 ```env
-# OpenAI 配置
 OPENAI_API_KEY=your_openai_api_key
-OPENAI_API_BASE_URL=https://api.openai.com/v1  # 可选
+# 可选，用于兼容 OpenAI 协议的服务
+OPENAI_API_BASE_URL=https://api.openai.com/v1
 
-# Supabase 配置
-SUPABASE_URL=your_supabase_url
+SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_KEY=your_supabase_service_key
 ```
 
-4. **初始化数据库**
+### 3. 初始化 Supabase
 
-在 Supabase 中执行以下 SQL：
+在 Supabase 中启用 `vector` 扩展，然后执行以下 SQL。
 
 ```sql
--- 创建 chunks 表
-CREATE TABLE public.chunks (
-  id uuid NOT NULL DEFAULT gen_random_uuid(),
+create table public.chunks (
+  id uuid not null default gen_random_uuid(),
   content text null,
   vector extensions.vector(1536) null,
   url text null,
-  date_updated timestamp without time zone DEFAULT now(),
-  CONSTRAINT chunks_pkey PRIMARY KEY (id)
+  date_updated timestamp without time zone default now(),
+  constraint chunks_pkey primary key (id)
 );
 
--- 创建向量搜索函数
-CREATE OR REPLACE FUNCTION get_relevant_chunks(
+create or replace function get_relevant_chunks(
   query_vector vector(1536),
   match_threshold float,
   match_count int
 )
-RETURNS TABLE (
+returns table (
   id uuid,
   content text,
   url text,
   date_updated timestamp,
   similarity float
 )
-LANGUAGE sql STABLE
-AS $$
-  SELECT
+language sql stable
+as $$
+  select
     id,
     content,
     url,
     date_updated,
     1 - (vector <=> query_vector) as similarity
-  FROM chunks
-  WHERE 1 - (vector <=> query_vector) > match_threshold
-  ORDER BY similarity DESC
-  LIMIT match_count;
+  from chunks
+  where 1 - (vector <=> query_vector) > match_threshold
+  order by similarity desc
+  limit match_count;
 $$;
 ```
 
-5. **填充知识库**
+### 4. 填充知识库并启动
 
 ```bash
 npm run seed
-```
-
-6. **启动开发服务器**
-
-```bash
 npm run dev
 ```
 
-访问 [http://localhost:3000](http://localhost:3000) 查看应用。
+访问 `http://localhost:3000`。
 
----
+## 常用脚本
 
-## 📁 项目结构
+| 命令 | 用途 |
+| --- | --- |
+| `npm run dev` | 启动 Turbopack 开发服务器 |
+| `npm run build` | 生成生产构建并执行 Next.js 类型检查 |
+| `npm run start` | 启动生产服务器 |
+| `npm run type-check` | 运行 `tsc --noEmit` 严格类型检查 |
+| `npm run seed` | 抓取预设条目、分块并写入向量库 |
 
-> 💡 查看 [详细的项目结构说明](./docs/project-structure.md) 了解完整的目录组织方式
+## 项目结构
 
-```
+```text
 RAGShuttle/
-├── app/                          # Next.js App Router
-│   ├── api/
-│   │   └── chat/
-│   │       └── route.ts         # 聊天 API 路由（RAG 实现）
-│   ├── globals.css               # 全局样式
-│   ├── layout.tsx                # 根布局
-│   └── page.tsx                  # 主页面
-├── components/                    # React 组件
-│   ├── ui/                       # shadcn/ui 组件
-│   │   ├── button.tsx
-│   │   └── input.tsx
-│   ├── ChatInput.tsx            # 聊天输入组件
-│   └── ChatOutput.tsx           # 聊天输出组件
-├── lib/                          # 工具函数和配置
-│   ├── utils.ts                 # 通用工具函数
-│   ├── types/                   # TypeScript 类型定义
-│   │   └── index.ts
-│   └── constants/               # 常量配置
-│       └── index.ts
-├── scripts/                      # 脚本文件
-│   └── seed.ts                  # 知识库填充脚本
-├── openspec/                     # OpenSpec 规范文档
-│   ├── project.md               # 项目上下文
-│   ├── specs/                   # 功能规范
-│   └── changes/                 # 变更提案
-├── package.json                  # 项目依赖
-├── tsconfig.json                 # TypeScript 配置
-└── README.md                     # 项目文档
+├── app/
+│   ├── api/chat/route.ts      # RAG 检索、流式生成与来源注解
+│   ├── fonts/                 # 自托管字体
+│   ├── globals.css            # 设计令牌、响应式与状态样式
+│   ├── layout.tsx             # 根布局与元数据
+│   └── page.tsx               # 场边知识台主页面
+├── components/
+│   ├── BrandArt.tsx           # 品牌标记与原创球场示意
+│   ├── ChatInput.tsx          # 自适应多行输入与输入法保护
+│   ├── ChatOutput.tsx         # Markdown、编号引用、来源与复制操作
+│   └── ui/                    # shadcn 风格基础组件
+├── lib/
+│   ├── constants/index.ts     # 检索阈值、模型与分块配置
+│   ├── knowledge.ts           # 知识目录、例句与来源整理
+│   └── types/index.ts         # 领域类型
+├── scripts/seed.ts            # 知识库抓取与向量化脚本
+├── openspec/                  # 领域变更记录与规范
+├── DESIGN.md                  # 视觉规范与质量底线
+└── package.json
 ```
 
----
+## 设计取舍
 
-## 🏗 架构设计
+本轮改版参考了以下公开项目的产品与设计决策，只吸收适合当前规模的做法：
 
-### RAG 流程
+- [Vercel AI Chatbot](https://github.com/vercel/chatbot) 的任务优先输入体验、示例问题直达提交与流式状态管理。
+- [Badminton Europe](https://badmintoneurope.com/) 的体育编辑式标题力度、紧凑数字节奏与深绿场景感。
+- [Kotaemon](https://github.com/Cinnamon/kotaemon)、[PrivateGPT](https://github.com/zylon-ai/private-gpt) 与 [RAGFlow](https://github.com/infiniflow/ragflow) 对来源可追溯、引用可见与低依据提示的重视。
+- [LibreChat](https://github.com/LibreChat-AI/LibreChat) 与 [assistant-ui](https://github.com/assistant-ui/assistant-ui) 的回答级操作与停止生成体验。
 
-1. **用户提问** → 生成文本向量嵌入（OpenAI Embedding）
-2. **向量检索** → 在 Supabase 中搜索相似内容（pgvector）
-3. **上下文注入** → 将检索结果作为上下文注入 Prompt
-4. **LLM 生成** → 使用 GPT-4o-mini 生成回答
-5. **流式输出** → 实时返回回答给前端
+本项目保留小体量单页架构，没有引入账户系统、持久化对话、文档上传、多模型路由或新的 UI 框架。实现细节以仓库代码为准。
 
-### 数据流
+## 当前范围与已知限制
 
-```
-用户输入 → Embedding → 向量搜索 → 上下文检索 
-  ↓
-Prompt 构建 → LLM 生成 → 流式输出 → 前端渲染
-```
+- 对话保存在当前页面内存中，刷新或关闭页面后不会保留，也没有账户或历史记录功能。
+- 预设知识目录包含 6 个英文维基百科条目。检索质量取决于种子内容、Embedding 与阈值配置，不代表完备的羽毛球百科。
+- 只有模型在回答中使用 `[n]` 格式引用检索片段时才会出现正文编号标记。来源面板只展示本次服务端实际返回的片段，不会补造来源。
+- 没有命中知识库时，模型仍可能根据已有知识回答。系统会要求其标注不确定性，界面同时显示“未命中知识库片段”的提示。
+- 涉及正式比赛执裁、装备采购与运动损伤的内容应结合 BWF 最新规则、产品说明或专业意见核实。
+- 本仓库当前没有可发布的在线示例地址，也不声明尚未配置的许可证。运行前请自行准备 OpenAI 与 Supabase 环境。
 
----
-
-## 🎨 UI/UX 特性
-
-- **响应式设计**：移动端优先，完美适配各种屏幕
-- **现代化界面**：使用 shadcn/ui 组件，美观且一致
-- **实时反馈**：加载状态、错误提示、流式输出动画
-- **无障碍支持**：遵循 WCAG 标准，支持屏幕阅读器
-
----
-
-## 📝 开发规范
-
-### 代码风格
-
-- TypeScript 严格模式
-- 函数式组件 + React Hooks
-- 完整的类型定义
-- 中文代码注释
-
-### 提交规范
-
-- 使用简体中文提交信息
-- 格式：`动词 + 描述`
-- 示例：`修复向量检索阈值问题`、`优化聊天界面响应式布局`
-
----
-
-## 🚢 部署
-
-> 💡 查看 [详细的部署指南](./docs/deployment.md) 了解完整的部署流程
-
-### 🌐 在线演示
-
-**项目已部署到 Vercel，可在线体验：**
-
-👉 **[https://rag-shuttle.vercel.app/](https://rag-shuttle.vercel.app/)**
-
-### 快速部署（Vercel）
-
-1. 推送代码到 GitHub
-2. 在 [Vercel](https://vercel.com) 中导入项目
-3. 配置环境变量
-4. 部署完成
-
-### 环境变量配置
-
-确保在部署平台配置以下环境变量：
-
-- `OPENAI_API_KEY`
-- `OPENAI_API_BASE_URL` (可选)
-- `SUPABASE_URL`
-- `SUPABASE_KEY`
-
----
-
-## 🧪 测试
+## 验证
 
 ```bash
-# 类型检查
 npm run type-check
-
-# 构建生产版本
 npm run build
-
-# 启动生产服务器
-npm start
 ```
 
----
+生产构建包含 Next.js 类型检查。浏览器验收统一使用 ego-browser，最终界面在 1440×1000 桌面视口与 390×844 手机视口完成渲染核验。
 
-## 📚 更多文档
+## 更多文档
 
-- **[📚 文档中心](./docs/README.md)** - 完整的文档索引
-- **[🚀 部署指南](./docs/deployment.md)** - 详细部署说明
-- **[🤝 贡献指南](./docs/contributing.md)** - 如何参与贡献
-- **[✨ 技术亮点](./docs/project-highlights.md)** - 核心技术总结
-- **[📁 项目结构](./docs/project-structure.md)** - 目录结构说明
-
-### 学习资源
-
-- [Next.js 文档](https://nextjs.org/docs)
-- [Vercel AI SDK](https://sdk.vercel.ai/docs)
-- [Supabase 向量搜索](https://supabase.com/docs/guides/ai)
-- [LangChain 文档](https://js.langchain.com/)
-
----
-
-## 🤝 贡献
-
-欢迎提交 Issue 和 Pull Request！查看 [贡献指南](./docs/contributing.md) 了解详情。
-
----
-
-## 📄 许可证
-
-MIT License
-
----
-
-## 🙏 致谢
-
-- [Vercel AI SDK](https://sdk.vercel.ai/) - 优秀的 AI 应用开发框架
-- [Supabase](https://supabase.com/) - 强大的 Backend as a Service
-- [shadcn/ui](https://ui.shadcn.com/) - 美观的组件库
-
----
-
-<div align="center">
-
-**用 ❤️ 和 ☕ 构建**
-
-Made with Next.js, TypeScript, and RAG
-
-</div>
+- [设计规范](./DESIGN.md)
+- [部署指南](./docs/deployment.md)
+- [贡献指南](./docs/contributing.md)
+- [项目亮点](./docs/project-highlights.md)
+- [项目结构说明](./docs/project-structure.md)
