@@ -4,6 +4,9 @@
   <p><strong>把每个球路，问到出处。</strong></p>
   <p>面向羽毛球专业领域的可追溯 RAG 知识台。先检索知识库，再组织回答，并把依据与边界一并摆在你面前。</p>
   <p>
+    <a href="https://rag-shuttle.vercel.app/"><strong>在线体验 →</strong></a>
+  </p>
+  <p>
     <img src="https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 15" />
     <img src="https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react&logoColor=white" alt="React 19" />
     <img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5" />
@@ -23,6 +26,8 @@
 ---
 
 ## 产品实景
+
+在线地址：[https://rag-shuttle.vercel.app/](https://rag-shuttle.vercel.app/)
 
 <p align="center">
   <img src="./docs/screenshots/ragshuttle-desktop.png" alt="RAGShuttle 桌面端界面：场边知识台、知识边界、示例问题与来源层级" width="100%" />
