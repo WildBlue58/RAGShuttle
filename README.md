@@ -2,15 +2,50 @@
   <img src="./public/favicon.svg" width="76" height="76" alt="RAGShuttle 羽智 RAG" />
   <h1>RAGShuttle · 羽智 RAG</h1>
   <p><strong>把每个球路，问到出处。</strong></p>
-  <p>面向羽毛球专业领域的 RAG 知识台。先检索知识库，再组织回答，并把依据与边界一并摆在你面前。</p>
+  <p>面向羽毛球专业领域的可追溯 RAG 知识台。先检索知识库，再组织回答，并把依据与边界一并摆在你面前。</p>
   <p>
-    <code>Next.js 15</code>
-    <code>React 19</code>
-    <code>TypeScript</code>
-    <code>AI SDK</code>
-    <code>Supabase pgvector</code>
+    <img src="https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 15" />
+    <img src="https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react&logoColor=white" alt="React 19" />
+    <img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5" />
+    <img src="https://img.shields.io/badge/AI_SDK-4-111827?style=flat-square" alt="Vercel AI SDK 4" />
+    <img src="https://img.shields.io/badge/Supabase-pgvector-3FCF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase pgvector" />
+  </p>
+  <p>
+    <a href="#产品实景"><strong>产品实景</strong></a> ·
+    <a href="#项目定位"><strong>项目定位</strong></a> ·
+    <a href="#核心能力"><strong>核心能力</strong></a> ·
+    <a href="#数据流"><strong>数据流</strong></a> ·
+    <a href="#快速开始"><strong>快速开始</strong></a> ·
+    <a href="#设计取舍"><strong>设计取舍</strong></a>
   </p>
 </div>
+
+---
+
+## 产品实景
+
+<p align="center">
+  <img src="./docs/screenshots/ragshuttle-desktop.png" alt="RAGShuttle 桌面端界面：场边知识台、知识边界、示例问题与来源层级" width="100%" />
+</p>
+
+<p align="center">
+  <sub>最新生产构建实拍 · 1440×1000 桌面端：深绿球场语境与暖纸阅读区同屏，首屏同时交代知识范围、可点击示例、来源层级与输入入口。</sub>
+</p>
+
+| 界面信号 | 用户无需先学概念就能确认什么 |
+| :--- | :--- |
+| **知识边界** | 只面向羽毛球规则、技术、装备与赛事，检索不足时会明确降级提示 |
+| **示例问题直达** | 规则、技术、装备三类问题一键提交，不必面对空白输入框思考怎么问 |
+| **三层来源路径** | 相关片段 → 可追溯出处 → 边界提示，让“答案从哪来”成为主界面的一部分 |
+| **常驻提问区** | 桌面端右侧双栏、移动端单列重排，输入框与状态反馈始终可达 |
+
+<details>
+<summary><strong>展开手机端完整页面（视口 390×844）</strong></summary>
+<br />
+<p align="center">
+  <img src="./docs/screenshots/ragshuttle-mobile.png" alt="RAGShuttle 手机端完整页面：单列场边知识台" width="390" />
+</p>
+</details>
 
 ---
 
@@ -168,6 +203,7 @@ RAGShuttle/
 │   ├── knowledge.ts           # 知识目录、例句与来源整理
 │   └── types/index.ts         # 领域类型
 ├── scripts/seed.ts            # 知识库抓取与向量化脚本
+├── docs/screenshots/          # 最新桌面端与手机端产品实景
 ├── openspec/                  # 领域变更记录与规范
 ├── DESIGN.md                  # 视觉规范与质量底线
 └── package.json
@@ -191,7 +227,7 @@ RAGShuttle/
 - 只有模型在回答中使用 `[n]` 格式引用检索片段时才会出现正文编号标记。来源面板只展示本次服务端实际返回的片段，不会补造来源。
 - 没有命中知识库时，模型仍可能根据已有知识回答。系统会要求其标注不确定性，界面同时显示“未命中知识库片段”的提示。
 - 涉及正式比赛执裁、装备采购与运动损伤的内容应结合 BWF 最新规则、产品说明或专业意见核实。
-- 本仓库当前没有可发布的在线示例地址，也不声明尚未配置的许可证。运行前请自行准备 OpenAI 与 Supabase 环境。
+- 仓库不包含真实密钥。部署时请自行配置 OpenAI 与 Supabase 环境变量；未配置时页面会给出明确的配置错误，不会伪造回答。
 
 ## 验证
 
