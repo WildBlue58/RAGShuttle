@@ -1,20 +1,10 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
 export const metadata: Metadata = {
-  title: "RAGShuttle | 羽智RAG",
-  description: "羽毛球专业领域 AI 聊天机器人，基于 RAG 技术提供准确的羽毛球信息问答服务",
+  title: "RAGShuttle 羽智 RAG｜羽毛球 AI 知识台",
+  description:
+    "专注羽毛球规则、技术、装备与赛事的 AI 知识台。先检索知识库，再组织回答，并展示每次实际检索到的来源。",
   icons: {
     icon: "/favicon.svg",
     apple: "/favicon.svg",
@@ -27,12 +17,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        {children}
-      </body>
+    <html lang="zh-CN">
+      <body>{children}</body>
     </html>
   );
 }
